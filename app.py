@@ -12,7 +12,7 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Expande a área principal até à barra lateral e força a imagem a ocupar toda a largura útil
+# Encosta na barra lateral, estende mais à direita e para baixo, e dá respiro em cima para não cortar o título
 st.markdown("""
     <style>
         [data-testid="collapsedControl"] {
@@ -20,21 +20,27 @@ st.markdown("""
             visibility: visible !important;
             opacity: 1 !important;
         }
+        [data-testid="stAppViewBlockContainer"],
+        .main .block-container,
         .block-container {
-            padding-top: 1rem !important;
-            padding-bottom: 1rem !important;
-            padding-left: 1.5rem !important;
-            padding-right: 1.5rem !important;
+            padding-top: 2.2rem !important;
+            padding-bottom: 0.5rem !important;
+            padding-left: 0.25rem !important;
+            padding-right: 0.25rem !important;
             max-width: 100% !important;
+            width: 100% !important;
         }
         [data-testid="stImage"],
         [data-testid="stImage"] > div,
+        [data-testid="stImage"] > div > div,
         [data-testid="stImage"] img {
             width: 100% !important;
             max-width: 100% !important;
-            height: auto !important;
-            max-height: 88vh !important;
-            object-fit: contain !important;
+            min-width: 100% !important;
+            height: 91vh !important;
+            max-height: 91vh !important;
+            object-fit: fill !important;
+            border-radius: 0px !important;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -126,7 +132,7 @@ if not st.session_state.logado:
         else:
             st.sidebar.warning("Preencha todos os campos.")
 
-    # Exibe a imagem ocupando todo o espaço útil até à barra lateral
+    # Exibe a imagem encostada na barra lateral e estendida até a direita e para baixo
     possiveis_imagens = [
         "Campanha Vacinas_ Dia D do SUS.png",
         "Campanha Vacinas_ Dia D do SUS.jpg",
