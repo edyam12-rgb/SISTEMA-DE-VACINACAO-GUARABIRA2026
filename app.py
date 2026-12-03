@@ -13,7 +13,50 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 
 # Configuração da página
-st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
+st.set_page_config(
+    page_title="Sistema de Lançamento de Vacinas - Dia D",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Estilo global garantindo visibilidade e destaque da seta de recolher/estender a barra lateral esquerda
+st.markdown("""
+    <style>
+        /* Mantém visível e destacado o botão de estender quando a sidebar está recolhida */
+        [data-testid="collapsedControl"] {
+            display: flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            z-index: 1000001 !important;
+            background-color: #1f77b4 !important;
+            color: #ffffff !important;
+            border-radius: 0 8px 8px 0 !important;
+            box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.35) !important;
+            left: 0px !important;
+            top: 12px !important;
+        }
+        [data-testid="collapsedControl"] svg,
+        [data-testid="collapsedControl"] span {
+            color: #ffffff !important;
+            fill: #ffffff !important;
+        }
+
+        /* Mantém visível e destacado o botão de recolher dentro da sidebar esquerda */
+        [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button,
+        [data-testid="stSidebar"] button[kind="header"] {
+            display: inline-flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            color: #1f77b4 !important;
+            background-color: rgba(31, 119, 180, 0.12) !important;
+            border-radius: 6px !important;
+        }
+        [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {
+            fill: #1f77b4 !important;
+            color: #1f77b4 !important;
+        }
+    </style>
+""", unsafe_allow_html=True)
 
 # Conexão com o banco de dados
 try:
@@ -187,7 +230,8 @@ if "logado" not in st.session_state:
     st.session_state.distrito_user = ""
     st.session_state.ubs_user = ""
 
-st.sidebar.title("🔐 Acesso ao Sistema")
+st.sidebar.title("⬅️➡️ Acesso ao Sistema")
+st.sidebar.caption("Use a seta no canto superior da barra para recolher ou estender.")
 
 if not st.session_state.logado:
     modo_acesso = st.sidebar.radio("Selecione:", ["Fazer Login", "Redefinir Senha"], horizontal=True)
@@ -261,15 +305,14 @@ if not st.session_state.logado:
     st.markdown("""
         <style>
             .block-container {
-                padding-top: 0rem !important;
+                padding-top: 0.5rem !important;
                 padding-bottom: 0rem !important;
                 padding-left: 0.5rem !important;
                 padding-right: 0.5rem !important;
                 max-width: 100% !important;
             }
-            header {visibility: hidden;}
             img {
-                max-height: 98vh;
+                max-height: 95vh;
                 object-fit: contain;
             }
             th, td {
