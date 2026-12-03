@@ -12,13 +12,18 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Garante que o botão de reabrir a barra lateral (sidebar) fique sempre visível
+# Garante que o botão da barra lateral fique sempre visível e a imagem ocupe toda a largura útil
 st.markdown("""
     <style>
         [data-testid="collapsedControl"] {
             display: flex !important;
             visibility: visible !important;
             opacity: 1 !important;
+        }
+        [data-testid="stImage"] img {
+            width: 100% !important;
+            max-height: 82vh;
+            object-fit: contain;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -110,7 +115,7 @@ if not st.session_state.logado:
         else:
             st.sidebar.warning("Preencha todos os campos.")
 
-    # Exibe a imagem do Dia D na área principal enquanto não está logado
+    # Exibe a imagem ocupando todo o espaço útil até a barra lateral
     possiveis_imagens = [
         "Campanha Vacinas_ Dia D do SUS.png",
         "Campanha Vacinas_ Dia D do SUS.jpg",
@@ -121,12 +126,10 @@ if not st.session_state.logado:
     ]
     caminho_imagem = next((arq for arq in possiveis_imagens if os.path.exists(arq)), None)
 
-    _, col_img, _ = st.columns([1, 2, 1])
-    with col_img:
-        if caminho_imagem:
-            st.image(caminho_imagem, caption="Campanha Vacinas - Dia D do SUS", use_container_width=True)
-        else:
-            st.info("👈 Abra a **barra lateral** (se estiver recolhida, clique na seta no canto superior esquerdo) e faça seu login com **Usuário** e **Senha**.")
+    if caminho_imagem:
+        st.image(caminho_imagem, use_container_width=True)
+    else:
+        st.info("👈 Abra a **barra lateral** (se estiver recolhida, clique na seta no canto superior esquerdo) e faça seu login com **Usuário** e **Senha**.")
     st.stop()
 
 st.sidebar.success(f"Logado como: **{st.session_state.username}**\n\nPerfil: **{st.session_state.perfil}**")
