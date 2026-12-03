@@ -12,45 +12,6 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Encosta na barra lateral, estende até à borda direita e para baixo, sem cortar o título superior
-st.markdown("""
-    <style>
-        [data-testid="collapsedControl"] {
-            display: flex !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-        [data-testid="stAppViewBlockContainer"],
-        [data-testid="stVerticalBlock"],
-        [data-testid="stElementContainer"],
-        .main .block-container,
-        .block-container {
-            padding-top: 2.2rem !important;
-            padding-bottom: 0.25rem !important;
-            padding-left: 0px !important;
-            padding-right: 0px !important;
-            margin-left: 0px !important;
-            margin-right: 0px !important;
-            max-width: 100% !important;
-            width: 100% !important;
-        }
-        [data-testid="stImage"],
-        [data-testid="stImage"] > div,
-        [data-testid="stImage"] > div > div,
-        [data-testid="stImage"] picture,
-        [data-testid="stImage"] img {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 100% !important;
-            height: 92vh !important;
-            max-height: 92vh !important;
-            object-fit: fill !important;
-            border-radius: 0px !important;
-            display: block !important;
-        }
-    </style>
-""", unsafe_allow_html=True)
-
 # Conexão com o banco de dados
 try:
     conn = st.connection("postgresql", type="sql")
@@ -108,6 +69,65 @@ if "logado" not in st.session_state:
     st.session_state.distrito_user = ""
     st.session_state.ubs_user = ""
 
+if not st.session_state.logado:
+    # Alinhado no mesmo nível da barra lateral, sem rolagem e estendido até a borda direita
+    st.markdown("""
+        <style>
+            [data-testid="collapsedControl"] {
+                display: flex !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+            }
+            [data-testid="stHeader"] {
+                display: none !important;
+            }
+            .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], section.main {
+                overflow: hidden !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            [data-testid="stAppViewBlockContainer"],
+            [data-testid="stVerticalBlock"],
+            [data-testid="stVerticalBlockBorderWrapper"],
+            [data-testid="stElementContainer"],
+            .main .block-container,
+            .block-container {
+                padding: 0px !important;
+                margin: 0px !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                height: 100vh !important;
+                overflow: hidden !important;
+            }
+            [data-testid="stImage"],
+            [data-testid="stImage"] > div,
+            [data-testid="stImage"] > div > div,
+            [data-testid="stImage"] picture,
+            [data-testid="stImage"] img {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 100% !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                object-fit: cover !important;
+                border-radius: 0px !important;
+                display: block !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+else:
+    st.markdown("""
+        <style>
+            [data-testid="collapsedControl"] {
+                display: flex !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+
 st.sidebar.title("🔐 Acesso ao Sistema")
 
 if not st.session_state.logado:
@@ -138,7 +158,6 @@ if not st.session_state.logado:
         else:
             st.sidebar.warning("Preencha todos os campos.")
 
-    # Exibe a imagem encostada na barra lateral e estendida até à borda direita e para baixo
     possiveis_imagens = [
         "Campanha Vacinas_ Dia D do SUS.png",
         "Campanha Vacinas_ Dia D do SUS.jpg",
