@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from sqlalchemy import text
 import io
+import os
 import hashlib
 from reportlab.lib.pagesizes import letter, landscape
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -10,6 +11,33 @@ from reportlab.lib import colors
 
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
+
+# Expande a área principal até à barra lateral e força a imagem a ocupar toda a largura útil
+st.markdown("""
+    <style>
+        [data-testid="collapsedControl"] {
+            display: flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+        .block-container {
+            padding-top: 1rem !important;
+            padding-bottom: 1rem !important;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
+            max-width: 100% !important;
+        }
+        [data-testid="stImage"],
+        [data-testid="stImage"] > div,
+        [data-testid="stImage"] img {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 88vh !important;
+            object-fit: contain !important;
+        }
+    </style>
+""", unsafe_allow_html=True)
 
 # Conexão com o banco de dados
 try:
@@ -97,6 +125,22 @@ if not st.session_state.logado:
                 st.sidebar.error(f"Erro ao autenticar: {e}")
         else:
             st.sidebar.warning("Preencha todos os campos.")
+
+    # Exibe a imagem ocupando todo o espaço útil até à barra lateral
+    possiveis_imagens = [
+        "Campanha Vacinas_ Dia D do SUS.png",
+        "Campanha Vacinas_ Dia D do SUS.jpg",
+        "Campanha Vacinas_ Dia D do SUS.jpeg",
+        "Campanha Vacinas_ Dia D do SUS",
+        "banner_dia_d.png", "banner_dia_d.jpg", "banner_dia_d.jpeg",
+        "dia_d.png", "dia_d.jpg", "imagem.png", "imagem.jpg", "capa.png", "capa.jpg"
+    ]
+    caminho_imagem = next((arq for arq in possiveis_imagens if os.path.exists(arq)), None)
+
+    if caminho_imagem:
+        st.image(caminho_imagem, use_container_width=True)
+    else:
+        st.info("👈 Abra a **barra lateral** (se estiver recolhida, clique na seta no canto superior esquerdo) e faça seu login com **Usuário** e **Senha**.")
     st.stop()
 
 st.sidebar.success(f"Logado como: **{st.session_state.username}**\n\nPerfil: **{st.session_state.perfil}**")
