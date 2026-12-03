@@ -70,11 +70,23 @@ ubs_por_distrito = {
     "Distrito 4": ["Cachoeira", "Contendas", "Mutirão", "Pirpiri", "Tananduba"]
 }
 
+TURNO_MANHA = "Manhã (até as 12hs)"
+TURNO_TARDE = "Tarde (depois de 12 as 16 hs)"
+LISTA_TURNOS = [TURNO_MANHA, TURNO_TARDE]
+
+def normalizar_turno(turno_str):
+    t = str(turno_str or "").strip().lower()
+    if "manh" in t:
+        return TURNO_MANHA
+    if "tard" in t:
+        return TURNO_TARDE
+    return str(turno_str or "")
+
 # --- FUNÇÃO DE ESTILIZAÇÃO COMPACTA E COLORIDA ---
 def destacar_linhas_tabela(df):
     def aplicar_cor_linha(row):
         idx_str = str(row.name).upper()
-        if 'TOTAL FINAL' in idx_str or 'TOTAL GERAL' in idx_str or 'TOTAL MUNICÍPIO' in idx_str or 'TOTALMENTE GERAL' in idx_str:
+        if 'TOTAL FINAL' in idx_str or 'TOTAL GERAL' in idx_str or 'TOTAL MUNICÍPIO' in idx_str or 'TOTALMENTE GERAL' in idx_str or 'TOTAL SELECIONADO' in idx_str:
             return ['background-color: #d4edda; color: #155724; font-weight: bold; font-size: 11px;'] * len(row)
         elif 'TOTAL PARCIAL' in idx_str:
             return ['background-color: #fff3cd; color: #856404; font-weight: bold; font-size: 11px;'] * len(row)
@@ -84,7 +96,7 @@ def destacar_linhas_tabela(df):
 
     formatadores = {}
     for col in df.columns:
-        if col != 'INFORMADO POR':
+        if col not in ['INFORMADO POR', 'VACINA']:
             formatadores[col] = "{:,}".format
 
     return df.style.apply(aplicar_cor_linha, axis=1).format(formatadores, na_rep="0")
@@ -398,13 +410,15 @@ with tab1:
             hora_local = datetime.now(ZoneInfo("America/Fortaleza")).hour
         except Exception:
             hora_local = datetime.now().hour
-        return "Manhã (até as 12h)" if hora_local < 12 else "Tarde (das 12h às 16h)"
+        return TURNO_MANHA if hora_local < 12 else TURNO_TARDE
 
     if not is_admin:
         st.session_state.sel_turno_ativo = obter_turno_automatico()
     else:
         if "sel_turno_ativo" not in st.session_state:
             st.session_state.sel_turno_ativo = obter_turno_automatico()
+        else:
+            st.session_state.sel_turno_ativo = normalizar_turno(st.session_state.sel_turno_ativo)
 
     if "sel_distrito_ativo" not in st.session_state:
         st.session_state.sel_distrito_ativo = list(ubs_por_distrito.keys())[0] if is_admin else st.session_state.distrito_user
@@ -452,7 +466,7 @@ with tab1:
         st.warning("⚠️ **ATENÇÃO:** Existem alterações não salvas neste turno. **O seletor de turno está bloqueado** até que você clique em **'💾 Salvar Lançamento'**.")
 
     with st.form("form_seletor_turno"):
-        lista_turnos_opt = ["Manhã (até as 12h)", "Tarde (das 12h às 16h)"]
+        lista_turnos_opt = LISTA_TURNOS
         
         if is_admin:
             col1, col2, col3 = st.columns(3)
@@ -563,6 +577,7 @@ with tab2:
             else:
                 df_banco['lancado_por'] = df_banco['lancado_por'].fillna('Não Informado').replace('', 'Não Informado')
 
+            df_banco['turno'] = df_banco['turno'].apply(normalizar_turno)
             df_banco['unidade_saude'] = df_banco['unidade_saude'].apply(lambda u: 'Pirpiri' if 'pirpiri' in str(u).lower() else u)
             df_banco['quantidade'] = df_banco['quantidade'].fillna(0).astype(int)
             df_banco['GRUPO_TURNO'] = df_banco['vacina'].apply(lambda x: 'COVID' if ("COVID" in x.upper() or "PFIZER" in x.upper()) else 'ROTINA')
@@ -572,7 +587,7 @@ with tab2:
             lista_nivel = nivel if isinstance(nivel, list) else [nivel]
             
             tabelas_turnos = {}
-            turnos_lista = ["Manhã (até as 12h)", "Tarde (das 12h às 16h)"]
+            turnos_lista = LISTA_TURNOS
             
             for t in turnos_lista:
                 df_t = df_banco[df_banco['turno'] == t]
@@ -608,6 +623,53 @@ with tab2:
             
             st.markdown("### 💉 Total Geral por Vacina (Município)")
             st.dataframe(destacar_linhas_tabela(tot_geral_vac), use_container_width=True)
+
+            # --- TABELA INTERATIVA DE VACINAS SELECIONADAS (MANHÃ, TARDE E GERAL) ---
+            st.markdown("### 🎯 Consulta Selecionada por Vacina (Manhã, Tarde e Geral)")
+            vacinas_disponiveis = sorted(
+                list(set(lista_todas_vacinas).union(set(df_banco['vacina'].dropna().astype(str).unique())))
+            )
+            vacinas_escolhidas = st.multiselect(
+                "Escolha as vacinas que deseja consultar:",
+                options=vacinas_disponiveis,
+                default=[],
+                placeholder="Selecione uma ou mais vacinas...",
+                key="ms_vacinas_consolidado"
+            )
+
+            if vacinas_escolhidas:
+                piv_vac_turno = df_banco.pivot_table(
+                    index='vacina',
+                    columns='turno',
+                    values='quantidade',
+                    aggfunc='sum',
+                    fill_value=0
+                )
+
+                linhas_vac_sel = []
+                for vac_nome in vacinas_escolhidas:
+                    qtd_m = int(piv_vac_turno.loc[vac_nome, TURNO_MANHA]) if (vac_nome in piv_vac_turno.index and TURNO_MANHA in piv_vac_turno.columns) else 0
+                    qtd_t = int(piv_vac_turno.loc[vac_nome, TURNO_TARDE]) if (vac_nome in piv_vac_turno.index and TURNO_TARDE in piv_vac_turno.columns) else 0
+                    qtd_g = qtd_m + qtd_t
+                    linhas_vac_sel.append({
+                        "VACINA": vac_nome,
+                        "MANHÃ (ATÉ AS 12HS)": qtd_m,
+                        "TARDE (DEPOIS DE 12 AS 16 HS)": qtd_t,
+                        "TOTAL GERAL": qtd_g
+                    })
+
+                df_vac_sel = pd.DataFrame(linhas_vac_sel).set_index("VACINA")
+                tot_sel = pd.DataFrame([{
+                    "MANHÃ (ATÉ AS 12HS)": int(df_vac_sel["MANHÃ (ATÉ AS 12HS)"].sum()),
+                    "TARDE (DEPOIS DE 12 AS 16 HS)": int(df_vac_sel["TARDE (DEPOIS DE 12 AS 16 HS)"].sum()),
+                    "TOTAL GERAL": int(df_vac_sel["TOTAL GERAL"].sum())
+                }], index=["TOTAL SELECIONADO"])
+
+                df_vac_sel_final = pd.concat([df_vac_sel, tot_sel])
+                st.dataframe(destacar_linhas_tabela(df_vac_sel_final), use_container_width=True)
+            else:
+                st.info("Selecione uma ou mais vacinas acima para exibir os totais da manhã, da tarde e o geral.")
+
             st.markdown("---")
 
             df_banco['VAC_UPPER'] = df_banco['vacina'].str.upper()
@@ -781,6 +843,7 @@ with tab3:
                 else:
                     df_banco_hist['lancado_por'] = df_banco_hist['lancado_por'].fillna('Não Informado').replace('', 'Não Informado')
 
+                df_banco_hist['turno'] = df_banco_hist['turno'].apply(normalizar_turno)
                 df_banco_hist['unidade_saude'] = df_banco_hist['unidade_saude'].apply(lambda u: 'Pirpiri' if 'pirpiri' in str(u).lower() else u)
                 df_banco_hist['quantidade'] = df_banco_hist['quantidade'].fillna(0).astype(int)
                 st.success(f"📅 **Campanha:** {df_evento.iloc[0]['nome_campanha']} | **Data:** {df_evento.iloc[0]['data_evento']}")
@@ -792,7 +855,7 @@ with tab3:
                 lista_nivel_h = nivel_h if isinstance(nivel_h, list) else [nivel_h]
                 
                 tabelas_turnos_h = {}
-                turnos_lista_h = ["Manhã (até as 12h)", "Tarde (das 12h às 16h)"]
+                turnos_lista_h = LISTA_TURNOS
                 
                 for t in turnos_lista_h:
                     df_t_h = df_banco_hist[df_banco_hist['turno'] == t]
