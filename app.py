@@ -22,7 +22,6 @@ st.set_page_config(
 # Estilo global garantindo visibilidade e destaque da seta de recolher/estender a barra lateral esquerda
 st.markdown("""
     <style>
-        /* Mantém visível e destacado o botão de estender quando a sidebar está recolhida */
         [data-testid="collapsedControl"] {
             display: flex !important;
             visibility: visible !important;
@@ -41,7 +40,6 @@ st.markdown("""
             fill: #ffffff !important;
         }
 
-        /* Mantém visível e destacado o botão de recolher dentro da sidebar esquerda */
         [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button,
         [data-testid="stSidebar"] button[kind="header"] {
             display: inline-flex !important;
@@ -986,7 +984,59 @@ with tab3:
 
 with tab4:
     if is_admin:
-        st.markdown("### 👥 Gerenciamento de Usuários Cadastrados")
+        st.markdown("### 👥 Gerenciamento de Usuários")
+
+        # --- BLOCO 1: CADASTRAR NOVO USUÁRIO ---
+        with st.expander("➕ Cadastrar Novo Usuário", expanded=True):
+            novo_user_nome = st.text_input("Nome de Usuário", placeholder="Ex: maria.ubs", key="cad_novo_user")
+            novo_user_senha = st.text_input("Senha Inicial", type="password", key="cad_nova_senha")
+            novo_user_perfil = st.selectbox("Perfil", ["Técnico", "Administrador"], key="cad_novo_perfil")
+
+            cad_distrito = "Geral"
+            cad_ubs = "Geral"
+            if novo_user_perfil == "Técnico":
+                c1, c2 = st.columns(2)
+                cad_distrito = c1.selectbox("Distrito", list(ubs_por_distrito.keys()), key="cad_novo_distrito")
+                ubs_opcoes_cad = ubs_por_distrito.get(cad_distrito, [])
+                cad_ubs = c2.selectbox("UBS", ubs_opcoes_cad, key="cad_novo_ubs")
+
+            if st.button("✅ Cadastrar Usuário", type="primary", key="btn_cadastrar_novo_usuario"):
+                user_limpo = novo_user_nome.strip()
+                if not user_limpo or not novo_user_senha:
+                    st.warning("Preencha o nome de usuário e a senha.")
+                else:
+                    try:
+                        df_duplicado = conn.query(
+                            "SELECT id FROM usuarios WHERE LOWER(TRIM(username)) = LOWER(TRIM(:u))",
+                            params={"u": user_limpo},
+                            ttl=0
+                        )
+                        if not df_duplicado.empty:
+                            st.error(f"Já existe um usuário cadastrado com o nome '{user_limpo}'.")
+                        else:
+                            senha_hash_novo = hashlib.sha256(novo_user_senha.encode()).hexdigest()
+                            with conn.session as s:
+                                s.execute(
+                                    text("""
+                                        INSERT INTO usuarios (username, senha, perfil, distrito, ubs)
+                                        VALUES (:u, :p, :pf, :d, :ub)
+                                    """),
+                                    {
+                                        "u": user_limpo,
+                                        "p": senha_hash_novo,
+                                        "pf": novo_user_perfil,
+                                        "d": cad_distrito,
+                                        "ub": cad_ubs
+                                    }
+                                )
+                                s.commit()
+                            st.success(f"✅ Usuário '{user_limpo}' cadastrado com sucesso!")
+                            st.rerun()
+                    except Exception as e:
+                        st.error(f"Erro ao cadastrar usuário: {e}")
+
+        st.markdown("---")
+        st.markdown("#### 📋 Usuários Cadastrados")
         try:
             df_usuarios = conn.query("SELECT id, username, perfil, distrito, ubs FROM usuarios ORDER BY id", ttl=0)
         except:
