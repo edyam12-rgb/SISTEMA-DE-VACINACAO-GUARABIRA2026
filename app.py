@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from sqlalchemy import text
 import io
+import os
 import hashlib
 from reportlab.lib.pagesizes import letter, landscape
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -11,7 +12,7 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Garante que o botão da barra lateral (sidebar) não fique invisível
+# Garante que o botão de reabrir a barra lateral (sidebar) fique sempre visível
 st.markdown("""
     <style>
         [data-testid="collapsedControl"] {
@@ -83,44 +84,49 @@ st.sidebar.title("🔐 Acesso ao Sistema")
 
 if not st.session_state.logado:
     st.sidebar.subheader("Faça seu Login")
-    login_user_sb = st.sidebar.text_input("Usuário", key="login_user_sb")
-    login_senha_sb = st.sidebar.text_input("Senha", type="password", key="login_senha_sb")
-    entrar_sb = st.sidebar.button("Entrar", type="primary", key="btn_entrar_sb")
-
-    # Tela central de login caso a barra lateral esteja recolhida
-    col_esq, col_centro, col_dir = st.columns([1, 2, 1])
-    with col_centro:
-        st.markdown("### 🔐 Acesso ao Sistema - Dia D")
-        st.info("Se a barra lateral estiver recolhida, você pode fazer login diretamente por aqui.")
-        login_user_main = st.text_input("Usuário", key="login_user_main")
-        login_senha_main = st.text_input("Senha", type="password", key="login_senha_main")
-        entrar_main = st.button("Entrar", type="primary", use_container_width=True, key="btn_entrar_main")
-
-    usuario_digitado = login_user_main or login_user_sb
-    senha_digitada = login_senha_main or login_senha_sb
-
-    if entrar_main or entrar_sb:
-        if usuario_digitado and senha_digitada:
-            senha_hash = hashlib.sha256(senha_digitada.encode()).hexdigest()
+    login_user = st.sidebar.text_input("Usuário", key="login_user")
+    login_senha = st.sidebar.text_input("Senha", type="password", key="login_senha")
+    
+    if st.sidebar.button("Entrar", type="primary"):
+        if login_user and login_senha:
+            senha_hash = hashlib.sha256(login_senha.encode()).hexdigest()
             try:
                 df_user = conn.query(
                     "SELECT * FROM usuarios WHERE username = :u AND senha = :s",
-                    params={"u": usuario_digitado, "s": senha_hash},
+                    params={"u": login_user, "s": senha_hash},
                     ttl=0
                 )
                 if not df_user.empty:
                     st.session_state.logado = True
-                    st.session_state.username = usuario_digitado
+                    st.session_state.username = login_user
                     st.session_state.perfil = df_user.iloc[0]["perfil"]
                     st.session_state.distrito_user = df_user.iloc[0]["distrito"] or "Geral"
                     st.session_state.ubs_user = df_user.iloc[0]["ubs"] or "Geral"
                     st.rerun()
                 else:
-                    st.error("Usuário ou senha incorretos!")
+                    st.sidebar.error("Usuário ou senha incorretos!")
             except Exception as e:
-                st.error(f"Erro ao autenticar: {e}")
+                st.sidebar.error(f"Erro ao autenticar: {e}")
         else:
-            st.warning("Preencha todos os campos.")
+            st.sidebar.warning("Preencha todos os campos.")
+
+    # Exibe a imagem do Dia D na área principal enquanto não está logado
+    possiveis_imagens = [
+        "Campanha Vacinas_ Dia D do SUS.png",
+        "Campanha Vacinas_ Dia D do SUS.jpg",
+        "Campanha Vacinas_ Dia D do SUS.jpeg",
+        "Campanha Vacinas_ Dia D do SUS",
+        "banner_dia_d.png", "banner_dia_d.jpg", "banner_dia_d.jpeg",
+        "dia_d.png", "dia_d.jpg", "imagem.png", "imagem.jpg", "capa.png", "capa.jpg"
+    ]
+    caminho_imagem = next((arq for arq in possiveis_imagens if os.path.exists(arq)), None)
+
+    _, col_img, _ = st.columns([1, 2, 1])
+    with col_img:
+        if caminho_imagem:
+            st.image(caminho_imagem, caption="Campanha Vacinas - Dia D do SUS", use_container_width=True)
+        else:
+            st.info("👈 Abra a **barra lateral** (se estiver recolhida, clique na seta no canto superior esquerdo) e faça seu login com **Usuário** e **Senha**.")
     st.stop()
 
 st.sidebar.success(f"Logado como: **{st.session_state.username}**\n\nPerfil: **{st.session_state.perfil}**")
