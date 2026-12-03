@@ -12,7 +12,7 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Garante que o botão da barra lateral fique sempre visível e a imagem ocupe toda a largura útil
+# Expande a área principal até à barra lateral e força a imagem a ocupar toda a largura útil
 st.markdown("""
     <style>
         [data-testid="collapsedControl"] {
@@ -20,10 +20,21 @@ st.markdown("""
             visibility: visible !important;
             opacity: 1 !important;
         }
+        .block-container {
+            padding-top: 1rem !important;
+            padding-bottom: 1rem !important;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
+            max-width: 100% !important;
+        }
+        [data-testid="stImage"],
+        [data-testid="stImage"] > div,
         [data-testid="stImage"] img {
             width: 100% !important;
-            max-height: 82vh;
-            object-fit: contain;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 88vh !important;
+            object-fit: contain !important;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -115,7 +126,7 @@ if not st.session_state.logado:
         else:
             st.sidebar.warning("Preencha todos os campos.")
 
-    # Exibe a imagem ocupando todo o espaço útil até a barra lateral
+    # Exibe a imagem ocupando todo o espaço útil até à barra lateral
     possiveis_imagens = [
         "Campanha Vacinas_ Dia D do SUS.png",
         "Campanha Vacinas_ Dia D do SUS.jpg",
