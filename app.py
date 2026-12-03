@@ -12,7 +12,7 @@ from reportlab.lib import colors
 # Configuração da página
 st.set_page_config(page_title="Sistema de Lançamento de Vacinas - Dia D", layout="wide")
 
-# Encosta na barra lateral, estende mais à direita e para baixo, e dá respiro em cima para não cortar o título
+# Encosta na barra lateral, estende até à borda direita e para baixo, sem cortar o título superior
 st.markdown("""
     <style>
         [data-testid="collapsedControl"] {
@@ -21,26 +21,32 @@ st.markdown("""
             opacity: 1 !important;
         }
         [data-testid="stAppViewBlockContainer"],
+        [data-testid="stVerticalBlock"],
+        [data-testid="stElementContainer"],
         .main .block-container,
         .block-container {
             padding-top: 2.2rem !important;
-            padding-bottom: 0.5rem !important;
-            padding-left: 0.25rem !important;
-            padding-right: 0.25rem !important;
+            padding-bottom: 0.25rem !important;
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+            margin-left: 0px !important;
+            margin-right: 0px !important;
             max-width: 100% !important;
             width: 100% !important;
         }
         [data-testid="stImage"],
         [data-testid="stImage"] > div,
         [data-testid="stImage"] > div > div,
+        [data-testid="stImage"] picture,
         [data-testid="stImage"] img {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 100% !important;
-            height: 91vh !important;
-            max-height: 91vh !important;
+            height: 92vh !important;
+            max-height: 92vh !important;
             object-fit: fill !important;
             border-radius: 0px !important;
+            display: block !important;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -132,7 +138,7 @@ if not st.session_state.logado:
         else:
             st.sidebar.warning("Preencha todos os campos.")
 
-    # Exibe a imagem encostada na barra lateral e estendida até a direita e para baixo
+    # Exibe a imagem encostada na barra lateral e estendida até à borda direita e para baixo
     possiveis_imagens = [
         "Campanha Vacinas_ Dia D do SUS.png",
         "Campanha Vacinas_ Dia D do SUS.jpg",
